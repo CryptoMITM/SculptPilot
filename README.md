@@ -1,8 +1,8 @@
-# SculptPilot
+﻿# SculptPilot
 
 ![Blender](https://img.shields.io/badge/Blender-5.2%2B-orange)
 ![License](https://img.shields.io/badge/License-GPL--3.0-blue)
-![Release](https://img.shields.io/badge/Release-v1.2.0-green)
+![Release](https://img.shields.io/badge/Release-v1.2.1-green)
 ![Platform](https://img.shields.io/badge/Platform-Windows-lightgrey)
 
 **Chat-driven procedural modeling for Blender.** SculptPilot is an N-panel add-on that runs [Sculta](https://github.com/wrong-nebula/sculta) — a tiny pure-Rust solid modeling engine — right inside Blender: write a `Sculta-Pipe` script in the Text Editor, press **Run**, and a watertight parametric model appears in your scene. Even better: your coding agent (OpenCode, or any CLI agent) can build and **edit objects in the live Blender scene** for you through a simple file-based chat bridge — no MCP server setup required.
@@ -45,11 +45,11 @@ plate = box(40, 20, 4)
   | bevel("top_rim", 0.6)
 ```
 
-3. Back in the 3D Viewport, press **Выполнить (Run)**. The result is imported into the **Sculta** collection, tagged, and framed in the viewport; a 4-view preview appears in the panel.
+3. Back in the 3D Viewport, press **Run**. The result is imported into the **Sculta** collection, tagged, and framed in the viewport; a 4-view preview appears in the panel.
 4. Re-run after edits — the old result is replaced cleanly.
-5. **Превью (Preview)** re-renders the preview without touching the scene; **Открыть PNG** opens the last preview externally.
+5. **Preview** re-renders the preview without touching the scene; **Open PNG** opens the last preview externally.
 
-More examples live in [`examples/`](examples/).
+More examples live in [`examples/`](examples/): a flanged plate, a ball on a stand, a 12-tooth gear, and a knurled knob with an engraved logo.
 
 ## Chat bridge — let your agent model for you
 
@@ -90,10 +90,10 @@ Sculta does watertight solid modeling with strict manifold checks; SculptPilot i
 
 | Symptom | Fix |
 | --- | --- |
-| «sculta.exe не найден» | Put `sculta.exe` in `%LOCALAPPDATA%\sculta\bin\` or set the path in the panel |
+| "sculta.exe not found" | Put `sculta.exe` in `%LOCALAPPDATA%\sculta\bin\` or set the path in the panel |
 | Script error text in the panel | Read it — it is Sculta's parser/strict check output; fix the line and re-run |
-| «Чат-мост не активен» | Blender with SculptPilot enabled must be running; check `--status` |
-| Old objects still around after re-run | They lose the `sculta_gen` tag if you renamed/duplicated them — delete manually or untick *Заменять* |
+| "Chat bridge not active" | Blender with SculptPilot enabled must be running; check `--status` |
+| Old objects still around after re-run | They lose the `sculta_gen` tag if you renamed/duplicated them — delete manually or untick *Replace* |
 | Agent edit “Пустой скрипт” on a `-p` job | Your add-on is older than v1.2.0 — update |
 
 ## Known limits & roadmap

@@ -1,5 +1,15 @@
-# Changelog
+﻿# Changelog
 
+## v1.2.1 — 2026-12-21
+
+### Changed
+- The entire add-on UI is now English: panel labels, operators, preferences, statuses and error messages.
+
+### Added
+- `examples/knob.sculta` — knurled knob with an engraved SCULPTPILOT logo (blind bottom bore, fluted rim, rim bevels).
+
+### Docs
+- README refreshed for the English UI and new screenshots.
 ## v1.2.0 — 2026-12-21
 
 Initial public release.

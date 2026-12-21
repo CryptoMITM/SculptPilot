@@ -1,17 +1,17 @@
-﻿# -*- coding: utf-8 -*-
-"""
-Sculta Panel — N-панель 3D Viewport для движка Sculta (sculta.exe).
+# -*- coding: utf-8 -*-
+"""SculptPilot — N-panel of the 3D Viewport for the Sculta engine (sculta.exe).
 
-Пишете скрипт Sculta-Pipe в Text Editor, жмёте «Выполнить» в N-панели:
-аддон запускает `sculta eval --strict --json --out scene.glb`, импортирует
-результат в коллекцию «Sculta» и показывает 4-view превью.
+Write a Sculta-Pipe script in the Text Editor, press Run in the N-panel:
+the add-on runs `sculta eval --strict --json --out scene.glb`, imports
+the result into the "Sculta" collection and shows a 4-view preview.
 
-Чат-мост: аддон слушает папку %TEMP%\\sculta_bridge\\inbox; скрипт
-sculta_send.py кладёт туда задание, аддон создаёт/обновляет текст Blender,
-выполняет скрипт в текущей сцене и пишет ответ в outbox.
+Chat bridge: the add-on watches %TEMP%\sculta_bridge\inbox; the
+sculta_send.py client drops jobs there, the add-on creates/updates a
+Blender text, evaluates the script in the current scene and writes the
+answer to outbox.
 
-Установка: Preferences -> Add-ons -> Install from Disk -> sculptpilot.py
-(или скопировать файл в scripts/addons). Панель: 3D Viewport -> N -> Sculta.
+Install: Preferences -> Add-ons -> Install from Disk -> sculptpilot.py
+(or copy the file into scripts/addons). Panel: 3D Viewport -> N -> SculptPilot.
 """
 
 bl_info = {
@@ -20,7 +20,7 @@ bl_info = {
     "version": (1, 2, 0),
     "blender": (5, 2, 0),
     "location": "3D Viewport > N > SculptPilot",
-    "description": "Sculta-Pipe в N-панели: eval, импорт GLB в сцену, 4-view превью, чат-мост",
+    "description": "Sculta-Pipe in the N-panel: eval, GLB import into the scene, 4-view preview, chat bridge",
     "category": "3D View",
 }
 
@@ -49,11 +49,11 @@ plate = box(40, 20, 4)
 '''
 
 VIEW_ITEMS = (
-    ("quad", "4 вида", "Спереди, справа, сверху, изометрия"),
-    ("iso", "Изо", "Изометрический вид"),
-    ("front", "Спереди", "Вид спереди"),
-    ("top", "Сверху", "Вид сверху"),
-    ("right", "Справа", "Вид справа"),
+    ("quad", "Quad", "Front, right, top, isometric"),
+    ("iso", "Iso", "Isometric view"),
+    ("front", "Front", "Front view"),
+    ("top", "Top", "Top view"),
+    ("right", "Right", "Right view"),
 )
 VIEW_KEYS = tuple(item[0] for item in VIEW_ITEMS)
 
@@ -233,7 +233,7 @@ def import_result(context, glb_path, replace, collection_name):
     before = {o.name for o in bpy.data.objects}
     result = bpy.ops.import_scene.gltf(filepath=glb_path)
     if "FINISHED" not in result:
-        raise ScultaError("Blender не смог импортировать GLB из Sculta")
+        raise ScultaError("Blender failed to import the Sculta GLB")
     new_objs = [o for o in bpy.data.objects if o.name not in before]
     coll = ensure_collection(context, collection_name)
     for ob in new_objs:
@@ -261,26 +261,26 @@ def summarize(data):
     names = ", ".join(sorted(parts.keys())[:4])
     if total > 4:
         names += ", …"
-    return "OK {:.1f} мс · частей: {} · WT {} · NM={}".format(ms, total, "ok" if wt else "FAIL", nm), names
+    return "OK {:.1f} ms · parts: {} · WT {} · NM={}".format(ms, total, "ok" if wt else "FAIL", nm), names
 
 
 def eval_sculta(context, text, do_import, do_render,
                 use_scene=None, replace=None, view=None, collection=None):
-    """Запустить sculta eval. Возвращает (data, glb_path, png_path, new_objs, coll_name)."""
+    """Run sculta eval. Returns (data, glb_path, png_path, new_objs, coll_name)."""
     global _PREVIEW_SEQ
     props = context.scene.sculta_props
     prefs = get_prefs(context)
     if prefs is None:
-        raise ScultaError("Sculta Panel выключен в Preferences → Add-ons")
+        raise ScultaError("SculptPilot is disabled in Preferences -> Add-ons")
     exe = resolve_sculta(prefs)
     if not exe:
         raise ScultaError(
-            "sculta.exe не найден. Скачайте sculta-windows-x86_64.zip с GitHub Releases "
-            "или укажите путь к sculta.exe в поле ниже."
+            "sculta.exe not found. Download sculta-windows-x86_64.zip from GitHub Releases "
+            "or set the path in the field below."
         )
     source = text.as_string() if text is not None else ""
     if not source.strip():
-        raise ScultaError("Скрипт пуст: выберите текст в списке или нажмите «Новый».")
+        raise ScultaError("The script is empty: pick a text or press New.")
     tmp = ensure_tmp()
     script_path = os.path.join(tmp, "script.sculta")
     with open(script_path, "w", encoding="utf-8", newline="\n") as handle:
@@ -308,22 +308,22 @@ def eval_sculta(context, text, do_import, do_render,
     try:
         proc = run_cli(exe, cmd, max(5, int(prefs.timeout)))
     except subprocess.TimeoutExpired:
-        raise ScultaError("sculta не ответил за {} с".format(int(prefs.timeout)))
+        raise ScultaError("sculta did not answer within {} s".format(int(prefs.timeout)))
     except OSError as exc:
-        raise ScultaError("Не удалось запустить {}: {}".format(exe, exc))
+        raise ScultaError("Could not launch {}: {}".format(exe, exc))
     data = parse_obs(proc.stdout)
     if proc.returncode != 0 or not data.get("ok", False):
         message = data.get("error") or data.get("text") or ""
         if proc.stderr and proc.stderr.strip():
             message = (message + "\n" + proc.stderr.strip()).strip()
         if not message:
-            message = (proc.stdout or "").strip() or "sculta завершился с кодом {}".format(proc.returncode)
+            message = (proc.stdout or "").strip() or "sculta exited with code {}".format(proc.returncode)
         raise ScultaError(message)
     new_objs = []
     coll_name = ""
     if do_import:
         if not os.path.isfile(glb_path):
-            raise ScultaError("sculta не создал GLB: проверьте, что в скрипте есть хотя бы одна деталь")
+            raise ScultaError("sculta produced no GLB: make sure the script defines at least one part")
         replace_val = props.replace_old if replace is None else bool(replace)
         coll_val = props.collection if collection is None else str(collection)
         new_objs, coll = import_result(context, glb_path, replace_val, coll_val)
@@ -370,7 +370,7 @@ def write_json_atomic(path, data):
 
 
 def bridge_text(script, name):
-    """Создать или обновить текст Blender для скрипта из чата."""
+    """Create or update the Blender text for a chat script."""
     raw = (name or "sculta_chat").strip() or "sculta_chat"
     base = os.path.basename(raw.replace("\\", "/")).strip()
     if base.lower().endswith(".sculta"):
@@ -414,7 +414,7 @@ def bridge_cleanup(inbox, outbox):
 
 
 def frame_objects(win, scene, objs):
-    """Выделить импортированные объекты и навести на них 3D Viewport."""
+    """Select imported objects and frame them in the 3D Viewport."""
     if win is None or not objs:
         return
     try:
@@ -436,7 +436,7 @@ def frame_objects(win, scene, objs):
 
 
 def bridge_run_python(job_id, code, win, scene):
-    """Выполнить Python-код в главном потоке Blender (текущая сцена)."""
+    """Run Python code in Blender's main thread (current scene)."""
     import contextlib
     import io
     stdout = io.StringIO()
@@ -466,23 +466,23 @@ def bridge_run_job(path, win):
         with open(path, "r", encoding="utf-8") as handle:
             job = json.load(handle)
     except Exception as exc:
-        return {"id": "", "ok": False, "error": "Некорректный файл задания: {}".format(exc)}
+        return {"id": "", "ok": False, "error": "Malformed job file: {}".format(exc)}
     job_id = str(job.get("id", ""))
     if job.get("kind") == "python" or isinstance(job.get("python"), str):
         if win is None:
             windows = list(bpy.context.window_manager.windows)
             win = windows[0] if windows else None
         if win is None:
-            return {"id": job_id, "ok": False, "error": "Нет открытого окна Blender (нужен GUI-режим)"}
+            return {"id": job_id, "ok": False, "error": "No Blender window open (GUI mode required)"}
         return bridge_run_python(job_id, str(job.get("python") or ""), win, win.scene)
     script = job.get("script")
     if not isinstance(script, str) or not script.strip():
-        return {"id": job_id, "ok": False, "error": "Пустой скрипт"}
+        return {"id": job_id, "ok": False, "error": "Empty script"}
     if win is None:
         windows = list(bpy.context.window_manager.windows)
         win = windows[0] if windows else None
     if win is None:
-        return {"id": job_id, "ok": False, "error": "Нет открытого окна Blender (нужен GUI-режим)"}
+        return {"id": job_id, "ok": False, "error": "No Blender window open (GUI mode required)"}
     scene = win.scene
     try:
         with bpy.context.temp_override(window=win, scene=scene):
@@ -504,7 +504,7 @@ def bridge_run_job(path, win):
             )
             summary, _names = summarize(data)
             props.error = ""
-            props.status = summary + (" · объектов: {}".format(len(new_objs)) if new_objs else "")
+            props.status = summary + (" · objects: {}".format(len(new_objs)) if new_objs else "")
             if png and os.path.isfile(png):
                 try:
                     props.preview_icon = load_preview_icon(png)
@@ -541,7 +541,7 @@ def bridge_run_job(path, win):
 
 
 def bridge_tick():
-    """Таймер главного потока Blender: alive-файл и обработка заданий из inbox."""
+    """Blender main-thread timer: alive file and inbox job processing."""
     global _BRIDGE_LAST_ALIVE, _BRIDGE_LAST_CLEAN
     try:
         prefs = get_prefs_standalone()
@@ -613,25 +613,25 @@ class SCULTA_AP_prefs(AddonPreferences):
 
     sculta_path: StringProperty(
         name="sculta.exe",
-        description="Путь к sculta.exe. Пусто — автопоиск (SCULTA_BIN, PATH, %LOCALAPPDATA%\\sculta\\bin)",
+        description="Path to sculta.exe. Empty = auto-detect (SCULTA_BIN, PATH, %LOCALAPPDATA%\\sculta\\bin)",
         subtype="FILE_PATH",
         default="",
     )
     timeout: IntProperty(
-        name="Таймаут, с",
-        description="Сколько ждать sculta eval",
+        name="Timeout, s",
+        description="How long to wait for sculta eval",
         default=180,
         min=5,
         max=3600,
     )
     chat_bridge: BoolProperty(
-        name="Чат-мост (OpenCode)",
-        description="Принимать скрипты от агента из папки обмена и выполнять их в текущей сцене",
+        name="Chat bridge (OpenCode)",
+        description="Accept scripts from the agent via the exchange folder and run them in the current scene",
         default=True,
     )
     bridge_dir: StringProperty(
-        name="Папка моста",
-        description="Пусто — %TEMP%\\sculta_bridge",
+        name="Bridge folder",
+        description="Empty = %TEMP%\\sculta_bridge",
         subtype="DIR_PATH",
         default="",
     )
@@ -646,42 +646,42 @@ class SCULTA_AP_prefs(AddonPreferences):
         col.prop(self, "bridge_dir")
         found = resolve_sculta(self) or detect_sculta()
         if found:
-            col.label(text="Найден: " + found, icon="INFO")
+            col.label(text="Found: " + found, icon="INFO")
         else:
-            col.label(text="sculta.exe не найден", icon="ERROR")
+            col.label(text="sculta.exe not found", icon="ERROR")
         if self.chat_bridge:
             age = bridge_alive_age()
             if age is not None and age < 12:
-                col.label(text="Мост активен: " + bridge_root(), icon="CHECKMARK")
+                col.label(text="Bridge active: " + bridge_root(), icon="CHECKMARK")
             else:
-                col.label(text="Мост ещё не отвечал: " + bridge_root(), icon="INFO")
+                col.label(text="Bridge not responding yet: " + bridge_root(), icon="INFO")
 
 
 class SCULTA_PG_props(PropertyGroup):
     text: PointerProperty(
-        name="Скрипт",
-        description="Текст Blender с кодом Sculta-Pipe",
+        name="Script",
+        description="Blender text with Sculta-Pipe code",
         type=bpy.types.Text,
     )
     use_scene: BoolProperty(
-        name="Все части",
-        description="Передавать --scene: экспортировать и рендерить все именованные детали",
+        name="All parts",
+        description="Pass --scene: export and render all named parts",
         default=True,
     )
     replace_old: BoolProperty(
-        name="Заменять",
-        description="Удалять объекты и материалы прошлого запуска Sculta перед импортом",
+        name="Replace",
+        description="Remove objects and materials from the previous SculptPilot run before import",
         default=True,
     )
     show_preview: BoolProperty(
-        name="Превью",
-        description="Рендерить 4-view превью при выполнении",
+        name="Preview",
+        description="Render a 4-view preview on each run",
         default=True,
     )
-    view: EnumProperty(name="Вид", items=VIEW_ITEMS, default="quad")
+    view: EnumProperty(name="View", items=VIEW_ITEMS, default="quad")
     collection: StringProperty(
-        name="Коллекция",
-        description="Коллекция для импортированных деталей",
+        name="Collection",
+        description="Collection for imported parts",
         default="Sculta",
     )
     status: StringProperty(default="", options={"SKIP_SAVE"})
@@ -694,8 +694,8 @@ class SCULTA_PG_props(PropertyGroup):
 
 class SCULTA_OT_run(Operator):
     bl_idname = "sculta.run"
-    bl_label = "Выполнить"
-    bl_description = "Вычислить скрипт Sculta (--strict) и импортировать детали в коллекцию"
+    bl_label = "Run"
+    bl_description = "Evaluate the Sculta script (--strict) and import the parts into the collection"
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
@@ -708,12 +708,12 @@ class SCULTA_OT_run(Operator):
             props.error = str(exc)
             props.status = ""
             first = short_lines(str(exc), width=200, limit=1)
-            self.report({"ERROR"}, first[0] if first else "Sculta: ошибка")
+            self.report({"ERROR"}, first[0] if first else "Sculta error")
             return {"CANCELLED"}
         props.error = ""
         summary, names = summarize(data)
         if new_objs:
-            summary += " · объектов: {}".format(len(new_objs))
+            summary += " · objects: {}".format(len(new_objs))
         props.status = summary + ("\n" + names if names else "")
         self._update_preview(props, png)
         self.report({"INFO"}, summary)
@@ -731,8 +731,8 @@ class SCULTA_OT_run(Operator):
 
 class SCULTA_OT_preview(Operator):
     bl_idname = "sculta.preview"
-    bl_label = "Только превью"
-    bl_description = "Вычислить скрипт и отрисовать превью, не меняя сцену"
+    bl_label = "Preview only"
+    bl_description = "Evaluate the script and render the preview without touching the scene"
 
     def execute(self, context):
         props = context.scene.sculta_props
@@ -742,7 +742,7 @@ class SCULTA_OT_preview(Operator):
             props.error = str(exc)
             props.status = ""
             first = short_lines(str(exc), width=200, limit=1)
-            self.report({"ERROR"}, first[0] if first else "Sculta: ошибка")
+            self.report({"ERROR"}, first[0] if first else "Sculta error")
             return {"CANCELLED"}
         props.error = ""
         summary, names = summarize(data)
@@ -754,13 +754,13 @@ class SCULTA_OT_preview(Operator):
 
 class SCULTA_OT_open_preview(Operator):
     bl_idname = "sculta.open_preview"
-    bl_label = "Открыть PNG"
-    bl_description = "Открыть последнее превью системным просмотрщиком"
+    bl_label = "Open PNG"
+    bl_description = "Open the latest preview in the system image viewer"
 
     def execute(self, context):
         path = context.scene.sculta_props.preview_png
         if not path or not os.path.isfile(path):
-            self.report({"ERROR"}, "Превью ещё не сгенерировано")
+            self.report({"ERROR"}, "No preview generated yet")
             return {"CANCELLED"}
         try:
             if os.name == "nt":
@@ -777,8 +777,8 @@ class SCULTA_OT_open_preview(Operator):
 
 class SCULTA_OT_new_script(Operator):
     bl_idname = "sculta.new_script"
-    bl_label = "Новый"
-    bl_description = "Создать новый текст Sculta-Pipe и открыть его в Text Editor"
+    bl_label = "New"
+    bl_description = "Create a new Sculta-Pipe text and open it in the Text Editor"
 
     def execute(self, context):
         props = context.scene.sculta_props
@@ -793,29 +793,29 @@ class SCULTA_OT_new_script(Operator):
         props.text = text
         props.error = ""
         if not open_in_text_editor(context, text):
-            self.report({"INFO"}, "Текст создан: откройте Text Editor и выберите " + name)
+            self.report({"INFO"}, "Text created: open the Text Editor and select " + name)
         return {"FINISHED"}
 
 
 class SCULTA_OT_edit_script(Operator):
     bl_idname = "sculta.edit_script"
-    bl_label = "Редактировать"
-    bl_description = "Открыть выбранный текст в Text Editor"
+    bl_label = "Edit"
+    bl_description = "Open the selected text in the Text Editor"
 
     def execute(self, context):
         props = context.scene.sculta_props
         if props.text is None:
-            self.report({"ERROR"}, "Сначала создайте или выберите скрипт")
+            self.report({"ERROR"}, "Create or select a script first")
             return {"CANCELLED"}
         if not open_in_text_editor(context, props.text):
-            self.report({"INFO"}, "Откройте Text Editor (Shift+F11) и выберите " + props.text.name)
+            self.report({"INFO"}, "Open the Text Editor (Shift+F11) and select " + props.text.name)
         return {"FINISHED"}
 
 
 class SCULTA_OT_import_script(Operator, ImportHelper):
     bl_idname = "sculta.import_script"
-    bl_label = "Открыть .sculta"
-    bl_description = "Загрузить файл .sculta как текст Blender"
+    bl_label = "Open .sculta"
+    bl_description = "Load a .sculta file as a Blender text"
 
     filename_ext = ".sculta"
     filter_glob: StringProperty(default="*.sculta;*.txt", options={"HIDDEN"})
@@ -835,14 +835,14 @@ class SCULTA_OT_import_script(Operator, ImportHelper):
         props.text = text
         props.error = ""
         if not open_in_text_editor(context, text):
-            self.report({"INFO"}, "Текст загружен: " + text.name)
+            self.report({"INFO"}, "Text loaded: " + text.name)
         return {"FINISHED"}
 
 
 class SCULTA_OT_export_script(Operator, ExportHelper):
     bl_idname = "sculta.export_script"
-    bl_label = "Сохранить .sculta"
-    bl_description = "Сохранить выбранный текст в файл .sculta"
+    bl_label = "Save .sculta"
+    bl_description = "Save the selected text to a .sculta file"
 
     filename_ext = ".sculta"
     filter_glob: StringProperty(default="*.sculta", options={"HIDDEN"})
@@ -859,7 +859,7 @@ class SCULTA_OT_export_script(Operator, ExportHelper):
     def execute(self, context):
         props = context.scene.sculta_props
         if props.text is None:
-            self.report({"ERROR"}, "Нет выбранного скрипта")
+            self.report({"ERROR"}, "No script selected")
             return {"CANCELLED"}
         try:
             with open(self.filepath, "w", encoding="utf-8", newline="\n") as handle:
@@ -867,7 +867,7 @@ class SCULTA_OT_export_script(Operator, ExportHelper):
         except OSError as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
-        self.report({"INFO"}, "Сохранено: " + self.filepath)
+        self.report({"INFO"}, "Saved: " + self.filepath)
         return {"FINISHED"}
 
 
@@ -886,18 +886,18 @@ class SCULTA_PT_main(Panel):
         prefs = get_prefs(context)
 
         box = layout.box()
-        box.label(text="Скрипт Sculta-Pipe", icon="TEXT")
+        box.label(text="Sculta-Pipe Script", icon="TEXT")
         row = box.row(align=True)
         row.prop(props, "text", text="")
         row.operator("sculta.edit_script", text="", icon="TEXT")
         row = box.row(align=True)
-        row.operator("sculta.new_script", text="Новый", icon="ADD")
-        row.operator("sculta.import_script", text="Открыть", icon="FILE_FOLDER")
+        row.operator("sculta.new_script", text="New", icon="ADD")
+        row.operator("sculta.import_script", text="Open", icon="FILE_FOLDER")
         row.operator("sculta.export_script", text="", icon="FILE_TICK")
 
         col = layout.column(align=True)
         col.scale_y = 1.4
-        col.operator("sculta.run", text="Выполнить", icon="PLAY")
+        col.operator("sculta.run", text="Run", icon="PLAY")
 
         box = layout.box()
         row = box.row(align=True)
@@ -910,17 +910,17 @@ class SCULTA_PT_main(Panel):
 
         box = layout.box()
         if props.preview_icon:
-            box.label(text="Превью", icon="IMAGE")
+            box.label(text="Preview", icon="IMAGE")
             try:
                 box.template_icon(icon_value=props.preview_icon, scale=11.0)
             except Exception:
                 pass
             row = box.row(align=True)
-            row.operator("sculta.preview", text="Обновить", icon="FILE_REFRESH")
+            row.operator("sculta.preview", text="Refresh", icon="FILE_REFRESH")
             row.operator("sculta.open_preview", text="PNG", icon="FILE_FOLDER")
         else:
             row = box.row(align=True)
-            row.operator("sculta.preview", text="Превью", icon="RENDER_STILL")
+            row.operator("sculta.preview", text="Preview", icon="RENDER_STILL")
             row.operator("sculta.open_preview", text="PNG", icon="FILE_FOLDER")
 
         if props.error:
@@ -938,15 +938,15 @@ class SCULTA_PT_main(Panel):
             box.label(text="sculta.exe", icon="CONSOLE")
             box.prop(prefs, "sculta_path", text="")
             if not prefs.sculta_path and not detect_sculta():
-                box.label(text="Не найден", icon="ERROR")
+                box.label(text="Not found", icon="ERROR")
             if prefs.chat_bridge:
                 age = bridge_alive_age()
                 if age is not None and age < 12:
-                    box.label(text="Чат-мост: активен", icon="CHECKMARK")
+                    box.label(text="Chat bridge: active", icon="CHECKMARK")
                 else:
-                    box.label(text="Чат-мост: запускается…", icon="INFO")
+                    box.label(text="Chat bridge: starting…", icon="INFO")
             else:
-                box.label(text="Чат-мост выключен", icon="INFO")
+                box.label(text="Chat bridge off", icon="INFO")
 
 
 # --------------------------------------------------------------------------- registration
