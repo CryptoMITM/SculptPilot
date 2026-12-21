@@ -17,3 +17,4 @@ Thumbs.db
 # Local publishing scratch
 publish/
 *.zip
+.opencode/
