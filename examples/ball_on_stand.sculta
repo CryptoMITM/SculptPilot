@@ -1,0 +1,6 @@
+﻿units("mm")
+stand = cyl(24, 6, segs=64)
+  | mat("stand_dark", color=(0.06, 0.06, 0.07), metallic=0.4, roughness=0.45)
+ball = sphere(20, segs=48)
+  | mat("ball_red", color=(0.85, 0.12, 0.10), metallic=0.0, roughness=0.2)
+  | on(stand, gap=0)

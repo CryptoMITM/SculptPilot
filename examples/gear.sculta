@@ -1,0 +1,3 @@
+﻿units("mm")
+gear12 = gear(12, module=2.857142857, h=8, bore=8)
+  | mat("steel", color=(0.56, 0.57, 0.58), metallic=1.0, roughness=0.3)
