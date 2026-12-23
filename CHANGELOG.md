@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## v1.3.0 — 2026-12-23
+
+### Added
+- **	ools/workflow.py**: unified agent workflow script for advanced scene inspection, profiling, and complex batch booleans (such as automated window cutting for multi-disc shells) via the chat bridge.
+- **workflow-tool agent skill**: structured guidelines for utilizing the centralized script instead of ad-hoc temporary files.
+- Local branding and avatar design assets in randing/.
+
+### Changed
+- Refreshed documentation and version bump across release artifacts.
 ## v1.2.1 — 2026-12-21
 
 ### Changed

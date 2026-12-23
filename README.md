@@ -2,7 +2,7 @@
 
 ![Blender](https://img.shields.io/badge/Blender-5.2%2B-orange)
 ![License](https://img.shields.io/badge/License-GPL--3.0-blue)
-![Release](https://img.shields.io/badge/Release-v1.2.1-green)
+![Release](https://img.shields.io/badge/Release-v1.3.0-green)
 ![Platform](https://img.shields.io/badge/Platform-Windows-lightgrey)
 
 **Chat-driven procedural modeling for Blender.** SculptPilot is an N-panel add-on that runs [Sculta](https://github.com/wrong-nebula/sculta) — a tiny pure-Rust solid modeling engine — right inside Blender: write a `Sculta-Pipe` script in the Text Editor, press **Run**, and a watertight parametric model appears in your scene. Even better: your coding agent (OpenCode, or any CLI agent) can build and **edit objects in the live Blender scene** for you through a simple file-based chat bridge — no MCP server setup required.
@@ -67,7 +67,7 @@ python sculta_send.py --status
 
 Response is JSON: `ok`, `status`, `objects`, `parts`, `collection`, `scene`, `preview`, `error`. Re-sending with the same `--name` overwrites the text datablock and replaces the previous objects — a natural edit loop: *ask in chat → agent sends a script → model updates in your open scene*.
 
-Agents can also run **Python jobs** (add-on v1.2.0+): `python sculta_send.py -p job.py` executes `bpy` code in the live scene (booleans on existing objects, modifier tweaks, exports…), returning `stdout` / `result` / `error`. That is how SculptPilot was used to cut 48 windows into a Fabergé-style egg shell matching the bottom half — measured from the live mesh, cut with exact booleans, verified ray-by-ray.
+Agents can also run **Python jobs** (add-on v1.3.0+): `python sculta_send.py -p job.py` executes `bpy` code in the live scene (booleans on existing objects, modifier tweaks, exports…), returning `stdout` / `result` / `error`. That is how SculptPilot was used to cut 48 windows into a Fabergé-style egg shell matching the bottom half — measured from the live mesh, cut with exact booleans, verified ray-by-ray.
 
 See [`sculta_send.py`](sculta_send.py) for all options (`--collection`, `--view`, `--no-render`, `--single-part`, `--no-frame`, …).
 
@@ -94,7 +94,7 @@ Sculta does watertight solid modeling with strict manifold checks; SculptPilot i
 | Script error text in the panel | Read it — it is Sculta's parser/strict check output; fix the line and re-run |
 | "Chat bridge not active" | Blender with SculptPilot enabled must be running; check `--status` |
 | Old objects still around after re-run | They lose the `sculta_gen` tag if you renamed/duplicated them — delete manually or untick *Replace* |
-| Agent edit “Пустой скрипт” on a `-p` job | Your add-on is older than v1.2.0 — update |
+| Agent edit “Пустой скрипт” on a `-p` job | Your add-on is older than v1.3.0 — update |
 
 ## Known limits & roadmap
 
